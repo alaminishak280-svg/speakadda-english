@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2e2a">
+<meta name="description" content="SpeakAdda English - practice spoken English live with a real partner. Free, audio-only, with topic cards and phrase help.">
+<title>SpeakAdda English - Test Peer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<main class="phone" id="app">
+
+  <!-- HOME -->
+  <section class="screen screen-home" id="screen-home">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img" aria-label="SpeakAdda logo">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#0e4d43"/>
+          <path d="M14 18h24a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H26l-9 8v-8h-3a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z" fill="#f4f1e6" transform="translate(4,-2)"/>
+          <circle cx="24" cy="29" r="3.2" fill="#0e4d43"/>
+          <circle cx="34" cy="29" r="3.2" fill="#e8a13a"/>
+          <circle cx="44" cy="29" r="3.2" fill="#0e4d43"/>
+        </svg>
+      </div>
+      <div>
+        <h1>SpeakAdda <span>English</span></h1>
+        <p>Real people. Real English. Live.</p>
+      </div>
+      <button class="icon-btn hidden" id="btn-install" type="button" aria-label="Install app">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <div class="hero card">
+      <p class="hero-kicker">Free speaking practice</p>
+      <h2>Stop studying English.<br>Start speaking it.</h2>
+      <p class="hero-sub">Get matched with another learner for a live audio conversation, with topic cards and phrase help on screen.</p>
+      <div class="hero-points">
+        <span>Audio only</span><span>No camera</span><span>18+ only</span>
+      </div>
+    </div>
+
+    <div class="card form-card">
+      <label class="field-label" for="input-name">Your display name <span>(optional)</span></label>
+      <input id="input-name" type="text" maxlength="24" placeholder="e.g. Israk" autocomplete="nickname">
+
+      <p class="field-label" id="label-level">Your English level</p>
+      <div class="chips" id="chips-level" role="group" aria-labelledby="label-level"></div>
+
+      <p class="field-label" id="label-topic">Practice topic</p>
+      <div class="chips" id="chips-topic" role="group" aria-labelledby="label-topic"></div>
+
+      <label class="age-check">
+        <input type="checkbox" id="check-age">
+        <span>I am 18 or older and I agree to the <button type="button" class="link-btn" id="btn-rules-1">community rules</button>.</span>
+      </label>
+
+      <button class="cta" id="btn-find" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="currentColor"/></svg>
+        Find a partner
+      </button>
+      <p class="micro-note">Your microphone is only used during a call. Never share your phone number, address, or passwords.</p>
+    </div>
+
+    <div class="card room-card">
+      <h3>Practice with a friend</h3>
+      <p>Create a private room code, or join with a code your friend gave you. Best way to test on two phones.</p>
+      <div class="room-row">
+        <input id="input-room" type="text" maxlength="8" placeholder="ROOM CODE" autocomplete="off" autocapitalize="characters">
+        <button class="btn-secondary" id="btn-join-room" type="button">Join</button>
+      </div>
+      <button class="btn-ghost" id="btn-create-room" type="button">Create a room code for me</button>
+      <p class="room-code-display hidden" id="room-code-display"></p>
+    </div>
+
+    <div class="safety-strip">
+      <strong>Stay safe:</strong> partners are strangers. Keep it English practice only.
+      Block or report anyone who misbehaves.
+      <button type="button" class="link-btn" id="btn-rules-2">Read the rules</button>
+    </div>
+    <p class="version-note">SpeakAdda English v1.0 prototype - free forever for learners.</p>
+  </section>
+
+  <!-- SEARCHING -->
+  <section class="screen screen-search hidden" id="screen-search">
+    <div class="search-wrap">
+      <div class="pulse-avatar" aria-hidden="true">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <div class="pulse-core" id="search-initial">S</div>
+      </div>
+      <h2 id="search-title">Finding your partner</h2>
+      <p class="search-status" id="search-status">Connecting...</p>
+      <p class="search-meta" id="search-meta"></p>
+      <div class="tip-card card">
+        <p class="tip-label">Warm-up phrase</p>
+        <p class="tip-text" id="search-tip"></p>
+      </div>
+      <button class="btn-danger-ghost" id="btn-cancel-search" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <!-- CALL -->
+  <section class="screen screen-call hidden" id="screen-call">
+    <header class="call-head">
+      <div class="partner">
+        <div class="partner-avatar" id="partner-avatar">?</div>
+        <div>
+          <h2 id="partner-name">Partner</h2>
+          <p id="partner-meta">Connecting...</p>
+        </div>
+      </div>
+      <div class="call-badges">
+        <span class="badge" id="badge-quality">--</span>
+        <span class="badge badge-timer" id="badge-timer">00:00</span>
+      </div>
+    </header>
+
+    <div class="call-status" id="call-status" role="status">Connecting your call...</div>
+    <button class="sound-banner hidden" id="btn-enable-sound" type="button">
+      Tap here to hear your partner
+    </button>
+
+    <div class="card topic-card">
+      <div class="topic-head">
+        <span class="topic-label" id="topic-label">Topic</span>
+        <button class="link-btn" id="btn-next-question" type="button">New question</button>
+      </div>
+      <p class="topic-question" id="topic-question"></p>
+      <div class="phrases" id="phrases"></div>
+    </div>
+
+    <div class="card chat-card">
+      <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+      <form class="chat-form" id="chat-form">
+        <input id="chat-input" type="text" maxlength="300" placeholder="Type if you get stuck..." autocomplete="off">
+        <button type="submit" aria-label="Send message">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-6-8-2z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </div>
+
+    <div class="call-controls">
+      <button class="control" id="btn-mute" type="button" aria-label="Mute microphone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm7-3a7 7 0 0 1-14 0H3a9 9 0 0 0 8 8.94V23h2v-2.06A9 9 0 0 0 21 12h-2z" fill="currentColor"/></svg>
+        <span>Mute</span>
+      </button>
+      <button class="control" id="btn-next" type="button" aria-label="Next partner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l8 7-8 7V5zm10 0h2v14h-2z" fill="currentColor"/></svg>
+        <span>Next</span>
+      </button>
+      <button class="control" id="btn-report" type="button" aria-label="Report partner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18H3V3h2zm2 1h11l-2.5 4L18 12H7V4z" fill="currentColor" transform="translate(1,0)"/></svg>
+        <span>Report</span>
+      </button>
+      <button class="control" id="btn-block" type="button" aria-label="Block partner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5.2 15.2A8 8 0 0 1 6.8 6.8l10.4 10.4zm1-2.1L7.9 5.7A8 8 0 0 1 18.2 15.1z" fill="currentColor"/></svg>
+        <span>Block</span>
+      </button>
+      <button class="control control-end" id="btn-end" type="button" aria-label="End call">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="currentColor" transform="rotate(135 12 12)"/></svg>
+        <span>End</span>
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- RULES MODAL -->
+<div class="modal-backdrop hidden" id="modal-rules" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+  <div class="modal card">
+    <h2 id="rules-title">Community rules</h2>
+    <ul class="rules-list">
+      <li><strong>18+ only.</strong> This app connects you with strangers for English practice.</li>
+      <li>Speak English and keep the conversation respectful.</li>
+      <li>No abuse, harassment, sexual content, scams, or spam.</li>
+      <li>Never share your phone number, address, passwords, bank details, or OTP codes.</li>
+      <li>Do not record or share calls without your partner's permission.</li>
+      <li>Use Block and Report the moment someone breaks these rules.</li>
+    </ul>
+    <p class="micro-note">Prototype note: reports are saved on your device in this version and the partner is blocked locally. A production version needs a moderation backend.</p>
+    <button class="cta" id="btn-close-rules" type="button">I understand</button>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-backdrop hidden" id="modal-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
+  <div class="modal card">
+    <h2 id="report-title">Report this partner</h2>
+    <p class="micro-note">Choose a reason. In this prototype the report is saved on your device only, and you can block the partner immediately.</p>
+    <div class="report-reasons" id="report-reasons"></div>
+    <button class="btn-ghost" id="btn-cancel-report" type="button">Cancel</button>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+<audio id="remote-audio" autoplay playsinline></audio>
+
+<script src="js/test-peer.js"></script>
+<script src="js/mqtt-lite.js"></script>
+<script src="js/signaling.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
