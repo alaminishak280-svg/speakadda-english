@@ -71,15 +71,23 @@ and room codes, or attempt to join queues. Treat display names and room
 codes as non-secret, never share personal information in calls or chat, and
 move to an authenticated backend before a public launch.
 
-### TURN honesty note
+### TURN relay (v1.1)
 
-This build embeds **no TURN server**. There is no legitimate free,
-no-signup TURN service reliable enough to embed, and using scraped or
-shared TURN credentials would be unsafe and unfair. STUN alone connects
-most home/mobile networks, but users behind restrictive NATs/firewalls may
-fail to connect. A production launch should add a properly operated TURN
-server (for example coturn on a small VPS) with short-lived credentials
-issued by an authenticated backend.
+Version 1.1 adds a free TURN relay so calls connect across symmetric NATs
+and restrictive firewalls, after a live test matched but failed ICE with
+STUN alone. The relay is the **Metered Open Relay Project**
+(https://www.metered.ca/tools/openrelay/), which Metered provides free for
+WebRTC applications (20 GB of TURN usage per month on the free tier, ports
+80/443, UDP + TCP + TURNS). Short-lived credentials are derived in the
+browser from the static-auth host/secret Metered publishes on that page for
+public use, using the coturn REST API scheme; no account, signup, or payment
+is involved, and no scraped credentials are used.
+
+Limits: the free relay is a shared public service with a monthly cap, so it
+can throttle or stop if the cap is hit, and Metered could change or retire
+the public static-auth access. Before a public launch, create a free
+Metered account (or run coturn) and issue per-user short-lived credentials
+from an authenticated backend instead.
 
 ## Run it free
 
@@ -117,9 +125,8 @@ Developer signaling override (for local broker testing):
 8. Safety test: Block on one phone, then search again - the same partner
    must not be matched again on that device.
 
-If a call stays on "Reconnecting" and then fails on one network, try the
-other phone on mobile data vs Wi-Fi. That is the known no-TURN limitation
-above, not a matching failure.
+If a call stays on "Reconnecting" and then fails, tap "Retry call" first;
+if it still fails, try the other phone on mobile data vs Wi-Fi.
 
 ## Automated tests
 
@@ -136,7 +143,7 @@ delivery.
 
 - Authenticated backend for accounts, queue, and signaling (replace the
   public broker namespace).
-- TURN server with short-lived credentials for restrictive networks.
+- Own TURN account/credentials (the free public relay has a monthly cap).
 - Real moderation: server-side reports, bans, rate limits, abuse detection,
   and a human review process. Current reports/blocks are device-local.
 - Age assurance beyond a checkbox, privacy policy, terms, data-deletion

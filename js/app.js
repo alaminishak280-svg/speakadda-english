@@ -5,9 +5,13 @@
  * - Perfect negotiation (deterministic polite/impolite roles) so simultaneous
  *   offers never deadlock the call.
  * - Trickle ICE with candidate buffering until the remote description is set.
- * - Multiple free STUN servers. No TURN is embedded: there is no legitimate
- *   free no-signup TURN service we can rely on, and scraped credentials would
- *   be unsafe. Restrictive networks may need a production TURN server later.
+ * - Multiple free STUN servers plus a free TURN relay (Metered Open Relay
+ *   Project, https://www.metered.ca/tools/openrelay/) so calls also connect
+ *   across symmetric NATs and restrictive firewalls. Short-lived TURN
+ *   credentials are derived in the browser from the static-auth secret that
+ *   Metered publishes on that page for public use; no account or payment is
+ *   involved. The free relay has a monthly usage cap, so a production launch
+ *   should move to its own TURN account/credentials.
  * - ICE restart with bounded retries on disconnected/failed.
  * - Matchmaking heartbeat, presence expiry, and claim-race protection live
  *   in signaling.js.
@@ -23,12 +27,57 @@
   var brokerOverride = new URLSearchParams(location.search).get('broker');
   if (brokerOverride && /^wss?:\/\//.test(brokerOverride)) BROKERS = [brokerOverride];
 
-  var ICE_SERVERS = [
+  var STUN_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.relay.metered.ca:80' }
   ];
+
+  // Free TURN relay: Metered Open Relay Project. Metered publishes the
+  // static-auth host and secret on its official page for public use
+  // (https://www.metered.ca/tools/openrelay/, "Static Auth" section).
+  // Ephemeral credentials follow the coturn REST API scheme:
+  // username = "<expiry-unix-time>:speakadda",
+  // credential = base64(HMAC-SHA1(secret, username)).
+  var TURN_HOST = 'staticauth.openrelay.metered.ca';
+  var TURN_STATIC_SECRET = 'openrelayprojectsecret';
+  var iceServersPromise = null;
+
+  function buildIceServers() {
+    if (iceServersPromise) return iceServersPromise;
+    iceServersPromise = (async function () {
+      try {
+        if (!window.crypto || !crypto.subtle) return STUN_SERVERS;
+        var username = (Math.floor(Date.now() / 1000) + 86400) + ':speakadda';
+        var enc = new TextEncoder();
+        var key = await crypto.subtle.importKey(
+          'raw', enc.encode(TURN_STATIC_SECRET),
+          { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+        var sig = await crypto.subtle.sign('HMAC', key, enc.encode(username));
+        var credential = btoa(String.fromCharCode.apply(
+          null, Array.from(new Uint8Array(sig))));
+        var turn = {
+          username: username,
+          credential: credential,
+          urls: [
+            'turn:' + TURN_HOST + ':80',
+            'turn:' + TURN_HOST + ':80?transport=tcp',
+            'turn:' + TURN_HOST + ':443',
+            'turn:' + TURN_HOST + ':443?transport=tcp',
+            'turns:' + TURN_HOST + ':443?transport=tcp'
+          ]
+        };
+        return STUN_SERVERS.concat([turn]);
+      } catch (err) {
+        return STUN_SERVERS;
+      }
+    })();
+    return iceServersPromise;
+  }
+  // Start deriving credentials immediately so they are ready at match time.
+  buildIceServers();
 
   var LEVELS = [
     { id: 'beginner', label: 'Beginner' },
@@ -160,6 +209,7 @@
     ignoreOffer: false,
     isSettingRemoteAnswerPending: false,
     iceBuffer: [],
+    pendingSignals: [],
     muted: false,
     partnerMuted: false,
     callStartedAt: 0,
@@ -368,6 +418,7 @@
     state.partner = peer;
     state.polite = clientId > peer.id; // deterministic perfect-negotiation role
     state.iceBuffer = [];
+    state.pendingSignals = [];
     state.iceRestartAttempts = 0;
     state.muted = false;
     state.partnerMuted = false;
@@ -385,14 +436,17 @@
     resetChat();
     renderTopicCard();
     setCallStatus('Partner found. Connecting your call...', '');
+    $('btn-retry-call').classList.add('hidden');
 
     createPeerConnection(isClaimant);
   }
 
-  function createPeerConnection(isClaimant) {
+  async function createPeerConnection(isClaimant) {
     closePeerConnection();
+    var iceServers = await buildIceServers();
+    if (state.ending || !state.partner) return;
     var pc = new RTCPeerConnection({
-      iceServers: ICE_SERVERS,
+      iceServers: iceServers,
       iceCandidatePoolSize: 4,
       bundlePolicy: 'max-bundle'
     });
@@ -442,6 +496,7 @@
           state.callStartedAt = Date.now();
           startCallTimers();
         }
+        $('btn-retry-call').classList.add('hidden');
         setCallStatus('Connected. Speak English and enjoy!', 'connected');
         playRemoteAudio();
       } else if (cs === 'connecting') {
@@ -460,13 +515,18 @@
       if (state.pc !== pc) return;
       if (pc.iceConnectionState === 'failed') scheduleIceRestart(300);
     };
+
+    // Signals that arrived while TURN credentials were being derived.
+    var pending = state.pendingSignals.splice(0);
+    pending.forEach(function (msg) { handleSignal(msg); });
   }
 
   function scheduleIceRestart(delayMs) {
     if (state.ending || !state.pc) return;
     if (state.iceRestartTimer) return;
     if (state.iceRestartAttempts >= 3) {
-      setCallStatus('Could not connect on this network. Try Next partner, or switch Wi-Fi/mobile data and retry.', 'failed');
+      setCallStatus('Could not connect on this network. Tap Retry call, try Next partner, or switch Wi-Fi/mobile data and retry.', 'failed');
+      $('btn-retry-call').classList.remove('hidden');
       $('badge-quality').textContent = 'Failed';
       $('badge-quality').className = 'badge weak';
       return;
@@ -502,7 +562,13 @@
         : state.partner.profile.name + ' unmuted their microphone.');
       return;
     }
-    if (!pc) return;
+    if (!pc) {
+      // Peer connection is still being created; queue instead of dropping.
+      if (msg.t === 'offer' || msg.t === 'answer' || msg.t === 'ice') {
+        state.pendingSignals.push(msg);
+      }
+      return;
+    }
 
     try {
       if (msg.t === 'offer' || msg.t === 'answer') {
@@ -773,6 +839,20 @@
       if (state.matchmaker) state.matchmaker.sendSignal('mute', { muted: state.muted });
     });
 
+    $('btn-retry-call').addEventListener('click', function () {
+      if (!state.pc || state.ending) return;
+      $('btn-retry-call').classList.add('hidden');
+      state.iceRestartAttempts = 0;
+      clearTimeout(state.iceRestartTimer);
+      state.iceRestartTimer = null;
+      setCallStatus('Reconnecting your call...', '');
+      try { state.pc.restartIce(); } catch (err) { scheduleIceRestart(300); }
+      setTimeout(function () {
+        if (!state.ending && state.pc && state.pc.connectionState !== 'connected') {
+          scheduleIceRestart(1000);
+        }
+      }, 8000);
+    });
     $('btn-next').addEventListener('click', function () {
       cleanupCall(true);
       toast('Finding your next partner...');
