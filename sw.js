@@ -1,6 +1,6 @@
 /* SpeakAdda English service worker: caches the app shell for fast repeat
  * loads and installability. Signaling and calls always use the network. */
-var CACHE = 'speakadda-v1';
+var CACHE = 'speakadda-v1.1';
 var SHELL = [
   '.',
   'index.html',
